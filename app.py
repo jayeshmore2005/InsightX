@@ -1097,74 +1097,48 @@ elif page == PAGES[5]:
             table_download(data, "Export segmented dataset", "segmented")
 
 elif page == PAGES[6]:
-    st.title("AI data chatbot")
-    df=(ds.raw if view=="Raw" else ds.current) if ds else pd.DataFrame()
-    chat_scope=scope() if ds else ("general_chat",0,"No dataset","")
-    cfg=S.gemini_config
-    shared=central_key()
-    mode=st.radio("Chat mode",["Offline (supported analytical questions)","Gemini online chat"],index=1 if shared or cfg.get("key") else 0,horizontal=True)
-    enabled=mode.startswith("Gemini")
-    key=shared or cfg.get("key","")
-    model=central_model() if shared else cfg.get("model",DEFAULT_MODEL)
-    consent=cfg.get("consent",False)
-    if enabled:
-        with st.expander("Gemini API connection",expanded=not bool(key and consent)):
-            if shared:
-                st.success("Server-managed Gemini connection • no personal key needed")
-                st.caption(f"Configured model: {model}. Shared request limits apply.")
-            else:
-                key=st.text_input("Gemini API key",type="password",value=key,key="online_api_key").strip()
-            if not shared and cfg.get("key")!=key:
-                cfg.pop("models",None)
-                cfg["consent"]=False
-            if not shared: cfg["key"]=key
-            if st.button("Check API connection",disabled=not key):
-                try:
-                    cfg["models"]=available_models(key)
-                    st.success(f"Connection successful. {len(cfg['models'])} Gemini text-capable models listed.")
-                except Exception as e: error(e)
-            choices=cfg.get("models",[])
-            if shared:
-                pass
-            elif choices:
-                model=st.selectbox("Model",choices,index=choices.index(model) if model in choices else 0)
-            else:
-                model=st.text_input("Model ID",value=model,key="online_model_id")
-            if not shared: cfg["model"]=model.strip()
-            consent=st.checkbox("Allow sending questions, recent conversation plans and dataset schema to Gemini. No raw dataset rows or calculated results are sent.",value=cfg.get("consent",False),key="online_consent")
-            cfg["consent"]=consent
-            st.caption("Key stays in this session, not in the project ZIP or exported workspace. Provider quota and charges apply.")
-        if key and consent:
-            st.success("Online chat ready • ask directly below.")
-        else:
-            st.info("Enter your API key and enable the permission once to start.")
-    else:
-        st.caption("Offline questions are calculated locally. Try 'how many rows', 'average car_prices_in_rupee' or 'count rows by fuel_type'.")
-    if ds:
-        st.caption(f"Dataset: {selected} · {len(df):,} rows · {view} view")
-    else:
-        st.caption("No dataset selected. Online chat can answer general questions; upload a dataset for calculations.")
-    history=S.chats.setdefault(chat_scope,[])
+    st.title("InsightX AI Copilot")
+    st.caption("Ask questions, explore ideas, or analyze your data.")
+    df = (ds.raw if view == "Raw" else ds.current) if ds else pd.DataFrame()
+    key = central_key()
+    model = central_model()
+    st.caption("Online messages are sent to Gemini. Do not enter confidential information.")
+    consent = False
+    if ds and key:
+        consent = st.checkbox(
+            "Use my dataset in AI chat (share column names, types and recent questions/plans; no raw rows or calculated results).",
+            key="copilot_dataset_consent",
+        )
+    enabled = bool(key)
+    chat_df = df if consent else pd.DataFrame()
+    chat_scope = scope() if ds and (consent or not enabled) else ("general_chat", 0, "No dataset", "")
+    if not enabled:
+        st.info("Online assistant is unavailable. Contact the administrator. Local data queries remain available with a dataset.")
+    history = S.chats.setdefault(chat_scope, [])
+    if st.button("New chat", key="copilot_new_chat"):
+        history.clear()
+        st.rerun()
     if not history:
         with st.chat_message("assistant"):
-            st.write("Hi! I’m InsightX. Ask about your data, compare groups, or ask for help interpreting results." if ds else "Hi! I’m InsightX. Connect Gemini to start a general conversation.")
-    for i,(question,plan,result) in enumerate(history):
-        with st.chat_message("user"): st.write(question)
+            st.write("Hi! I'm InsightX. How can I help you today?")
+    for i, (question, plan, result) in enumerate(history):
+        with st.chat_message("user"):
+            st.write(question)
         with st.chat_message("assistant"):
-            output(result,f"chat_{i}")
+            output(result, f"chat_{i}")
             if plan and plan.get("op"):
-                with st.expander("See calculation plan"): st.json(plan)
-    question=st.chat_input("Ask InsightX anything about your data",disabled=(enabled and not(key and consent)) or (not enabled and ds is None))
+                with st.expander("See calculation plan"):
+                    st.json(plan)
+    question = st.chat_input("Message InsightX", disabled=not enabled and ds is None)
     if question:
         try:
             with st.spinner("InsightX is thinking..."):
-                plan,result=online_chat(df,question,key,model,history) if enabled else ask(df,question)
-            history.append((question,plan,result))
-            history[:]=history[-12:]
+                plan, result = online_chat(chat_df, question, key, model, history) if enabled else ask(df, question)
+            history.append((question, plan, result))
+            history[:] = history[-12:]
             st.rerun()
-        except Exception as e: error(e)
-    if history and st.button("Clear conversation"):
-        history.clear();st.rerun()
+        except Exception:
+            st.error("Unable to answer right now. Please try again later or use the local query builder if a dataset is loaded.")
     if ds is None: st.stop()
     with st.expander("Structured query builder (exact, no AI needed)"):
         op = st.selectbox(
@@ -1239,7 +1213,7 @@ elif page == PAGES[7]:
         agent_consent=False
         if use_gemini:
             if shared: st.caption("Server-managed Gemini connection.")
-            if not agent_key: st.info("Connect your API key once in AI chatbot.")
+            if not agent_key: st.info("Online investigation is unavailable. Contact the administrator or disable Gemini to run local analysis.")
             agent_consent=st.checkbox("Allow sending the investigation goal and schema to Gemini (no rows sent).")
     agent_settings=(metric,dim,date,agent_agg,use_gemini,agent_goal,agent_model,focus)
     a_run,b_run=st.columns([2,1])
