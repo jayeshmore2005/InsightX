@@ -1,0 +1,12 @@
+# Studio experience upgrade
+
+All preceding intelligent-cleaning and complete-audit changes are retained. This release implements the six usability changes requested by the project owner:
+
+1. **Direct Gemini online chat.** One session-scoped password field, optional model discovery using the user's key, and a direct conversation input. General chat works even without a dataset. Data queries produce a validated plan then exact local calculations; recent question/plan context supports follow-ups. Consent is required and no raw dataset rows or calculated results are automatically sent. The key is not exported or saved to disk. Offline chat and structured builder remain.
+2. **Useful AI BI agent.** Recommends metrics/dimensions and runs a one-click briefing. It compares up to three dimensions, reports observations and aggregate gaps, identifies IQR anomalies, and provides evidence and next actions. Small groups are excluded from cross-group comparison. A connected Gemini key can optionally generate additional bounded queries. This is an investigative assistant, not an autonomous decision-maker.
+3. **Professional reports.** On-screen executive summary and sectioned preview; paginated A4 PDF with metric panel, comparison tables, quality dimensions, cleaning history, business findings, model results and action list. Markdown and styled Excel (frozen headings, colors, widths, evidence, model scores) remain available. Example_Report.pdf uses synthetic data only.
+4. **Simpler prediction.** Reviewable suggested feature list, advanced holdout settings collapsed, best model/metrics cards, model comparison chart, actual/predicted plot with diagonal, confusion heatmap, forecast actual vs dashed forecast line, clustering visualization and detailed metrics in expanders.
+5. **Manageable analytics.** Top-N, histogram detail, chart size, trend style, ranking orientation, dashboard grouping export, per-graph PNG download and zoom toolbar; advanced charts use one focused view instead of rendering all at once. Nonadditive KPI chart uses row composition, not a misleading share of averages.
+6. **Data-quality conclusion.** Short human-readable summary, raw/current score and shape comparison, remaining review items, suggested actions and unassessed dimensions; aligned with the PDF executive summary.
+
+No raw private dataset or API key is included. The six palettes and Lavender Mist glass styling remain.
